@@ -130,3 +130,7 @@ Abra **http://localhost:5173** e faça login com `admin` / `admin123`.
    `listar_alunos`, `listar_responsaveis`) são suposições razoáveis — ao integrar de
    verdade, confira o contrato real da API do SIGA/ActiveSoft e ajuste
    `sigaImportService.ts` de acordo (o formato real pode usar nomes/campos diferentes).
+
+## Licença
+
+[MIT](LICENSE) — use, modifique e distribua livremente.
