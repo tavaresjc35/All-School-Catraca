@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite has no native enum support in Prisma; these fields are plain
+// strings constrained by zod in the application layer. Allowed values:
+// Usuario.perfil            -> ADMIN | OPERADOR
+// *.status                  -> ATIVO | INATIVO
+// Portaria.acessoPermitidoPara -> ALUNOS_E_PORTADORES | ALUNOS | PORTADORES
+// Terminal/Catraca.statusOperacional -> ATIVO | BLOQUEADO | NAO_AUTORIZADO
+// Terminal.modoRecebimento  -> ENVIA_APENAS_FOTOS | COMPLETO
+// RegistroAcesso.sentido    -> ENTRADA | SAIDA
+// FrequenciaSigaFila.status -> PENDENTE | ENVIADO | ERRO
+// ConfirmacaoPendente.status -> PENDENTE | RESOLVIDO
+
+model Usuario {
+  id           Int         @id @default(autoincrement())
+  username     String      @unique
+  nome         String
+  email        String?
+  senhaHash    String
+  perfil       String      @default("OPERADOR")
+  status       String      @default("ATIVO")
+  ultimoAcesso DateTime?
+  criadoEm     DateTime    @default(now())
+  auditorias   Auditoria[]
+}
+
+model Auditoria {
+  id          Int      @id @default(autoincrement())
+  usuarioId   Int?
+  usuario     Usuario? @relation(fields: [usuarioId], references: [id])
+  usuarioNome String
+  acao        String
+  entidade    String
+  entidadeId  Int?
+  detalhe     String?
+  criadoEm    DateTime @default(now())
+}
+
+model Unidade {
+  id                  Int      @id @default(autoincrement())
+  nome                String
+  estabelecimentoSiga Int?
+  anoLetivo           Int
+  importarSiga        Boolean  @default(true)
+  turmas              Turma[]
+  alunos              Aluno[]
+  criadoEm            DateTime @default(now())
+}
+
+model Turma {
+  id          Int             @id @default(autoincrement())
+  nome        String
+  unidadeId   Int
+  unidade     Unidade         @relation(fields: [unidadeId], references: [id])
+  anoLetivo   Int
+  turmaSigaId Int?            @unique
+  alunos      Aluno[]
+  portarias   TurmaPortaria[]
+  criadoEm    DateTime        @default(now())
+}
+
+model Aluno {
+  id                  Int                   @id @default(autoincrement())
+  matricula           String                @unique
+  codigoCartao        String?               @unique
+  status              String                @default("ATIVO")
+  situacaoSaida       String?               @default("Independente")
+  nome                String
+  turmaId             Int?
+  turma               Turma?                @relation(fields: [turmaId], references: [id])
+  unidadeId           Int?
+  unidade             Unidade?              @relation(fields: [unidadeId], references: [id])
+  cpf                 String?
+  telefone            String?
+  email               String?
+  endereco            String?
+  numero              String?
+  complemento         String?
+  bairro              String?
+  cidade              String?
+  uf                  String?
+  cep                 String?
+  fotoUrl             String?
+  biometriaCadastrada Boolean               @default(false)
+  portadores          AlunoPortador[]
+  registros           RegistroAcesso[]
+  frequencias         FrequenciaSigaFila[]
+  criadoEm            DateTime              @default(now())
+}
+
+model Portador {
+  id              Int              @id @default(autoincrement())
+  nome            String
+  cpf             String?
+  codigoCartao    String?          @unique
+  fotoUrl         String?
+  portadorSigaId  Int?             @unique
+  alunos          AlunoPortador[]
+  registros       RegistroAcesso[]
+  criadoEm        DateTime         @default(now())
+}
+
+model AlunoPortador {
+  id         Int      @id @default(autoincrement())
+  alunoId    Int
+  aluno      Aluno    @relation(fields: [alunoId], references: [id])
+  portadorId Int
+  portador   Portador @relation(fields: [portadorId], references: [id])
+  parentesco String?
+
+  @@unique([alunoId, portadorId])
+}
+
+model Portaria {
+  id                  Int             @id @default(autoincrement())
+  nome                String
+  ativa               Boolean         @default(true)
+  acessoPermitidoPara String          @default("ALUNOS_E_PORTADORES")
+  turmas              TurmaPortaria[]
+  terminais           Terminal[]
+  criadoEm            DateTime        @default(now())
+}
+
+model TurmaPortaria {
+  id         Int      @id @default(autoincrement())
+  turmaId    Int
+  turma      Turma    @relation(fields: [turmaId], references: [id])
+  portariaId Int
+  portaria   Portaria @relation(fields: [portariaId], references: [id])
+
+  @@unique([turmaId, portariaId])
+}
+
+model Catraca {
+  id                     Int              @id @default(autoincrement())
+  numero                 String           @unique
+  padraoCartao           String           @default("Livre")
+  ip                     String?
+  portaTcp               Int              @default(3570)
+  protocolo              String           @default("Inner TCP")
+  modoInner              String           @default("Servidor (catraca conecta no CP7)")
+  listaOfflineHabilitada Boolean          @default(true)
+  validarBioOffline      Boolean          @default(false)
+  status                 String           @default("ATIVO")
+  terminais              Terminal[]
+  registros              RegistroAcesso[]
+  criadoEm               DateTime         @default(now())
+}
+
+model Terminal {
+  id                Int              @id @default(autoincrement())
+  descricao         String?
+  numeroSerie       String           @unique
+  portariaId        Int?
+  portaria          Portaria?        @relation(fields: [portariaId], references: [id])
+  catracaId         Int?
+  catraca           Catraca?         @relation(fields: [catracaId], references: [id])
+  ip                String?
+  modelo            String?          @default("A confirmar")
+  leitorFacial      String?          @default("CP7 ID (portaria)")
+  usuarioAcesso     String?          @default("admin")
+  senhaAcesso       String?          @default("admin")
+  statusOperacional String           @default("ATIVO")
+  atendidoPeloCp7   Boolean          @default(true)
+  modoRecebimento   String           @default("ENVIA_APENAS_FOTOS")
+  logsSincronismo   LogSincronismo[]
+  criadoEm          DateTime         @default(now())
+}
+
+model LogSincronismo {
+  id           Int      @id @default(autoincrement())
+  terminalId   Int
+  terminal     Terminal @relation(fields: [terminalId], references: [id])
+  dataHora     DateTime @default(now())
+  resultado    String
+  mensagemErro String?
+}
+
+model RegistroAcesso {
+  id          Int                   @id @default(autoincrement())
+  alunoId     Int?
+  aluno       Aluno?                @relation(fields: [alunoId], references: [id])
+  portadorId  Int?
+  portador    Portador?             @relation(fields: [portadorId], references: [id])
+  catracaId   Int?
+  catraca     Catraca?              @relation(fields: [catracaId], references: [id])
+  sentido     String
+  dataHora    DateTime              @default(now())
+  tipoEvento  String?
+  deduzido    Boolean               @default(false)
+  liberado    Boolean               @default(true)
+  motivo      String?
+  frequencias FrequenciaSigaFila[]
+}
+
+model FrequenciaSigaFila {
+  id               Int            @id @default(autoincrement())
+  alunoId          Int
+  aluno            Aluno          @relation(fields: [alunoId], references: [id])
+  registroAcessoId Int
+  registroAcesso   RegistroAcesso @relation(fields: [registroAcessoId], references: [id])
+  sentido          String
+  dataHora         DateTime
+  status           String         @default("PENDENTE")
+  tentativas       Int            @default(0)
+  enviadoEm        DateTime?
+  observacao       String?
+}
+
+model ConfirmacaoPendente {
+  id          Int       @id @default(autoincrement())
+  nome        String
+  situacao    String
+  detalhe     String?
+  status      String    @default("PENDENTE")
+  detectadoEm DateTime  @default(now())
+  resolvidoEm DateTime?
+}
+
+model ConfigSiga {
+  id                     Int      @id @default(1)
+  tokenBearer            String?
+  urlBase                String?  @default("https://siga.activesoft.com.br/api/v0/")
+  habilitadoFrequencia   Boolean  @default(true)
+  intervaloVarreduraSeg  Int      @default(30)
+  retriesMaximos         Int      @default(5)
+  intervaloRetryMin      Int      @default(2)
+  ajusteFusoHoras        Int      @default(0)
+  importAlunos           Boolean  @default(true)
+  importFotos            Boolean  @default(true)
+  importResponsaveis     Boolean  @default(true)
+  importTurmas           Boolean  @default(true)
+  importFuncionarios     Boolean  @default(false)
+  modoSincronizacao      String   @default("AUTOMATICO")
+  intervaloImportacaoMin Int      @default(60)
+  cursorFrequenciaId     Int      @default(0)
+  ultimaImportacaoEm     DateTime?
+  ultimoResultadoImport  String?
+  atualizadoEm           DateTime @updatedAt
+}
