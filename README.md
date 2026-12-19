@@ -1,17 +1,27 @@
-# CP7-Clone
+# All-School-Catraca (CP7-Clone)
 
 MVP de um sistema de controle de acesso escolar (facial/catraca) inspirado no CP7,
-com cadastros, dashboard, simulador de leitura/autorização e sincronismo de
-frequência com o SIGA (ActiveSoft).
+com cadastros, dashboard, simulador de leitura/autorização, leitor físico de
+código de barras (HID) e sincronismo em tempo real com o SIGA (ActiveSoft).
 
 ## Stack
 
 - **backend/**: Node.js + Express + TypeScript + Prisma + SQLite, autenticação por JWT.
 - **frontend/**: React + Vite + TypeScript + React Router.
 
-## Rodando localmente
+## Pré-requisitos
 
-### Backend
+- [Node.js](https://nodejs.org/) 20 ou superior (testado com Node 24) + npm
+- Git
+
+## Instalação
+
+```bash
+git clone https://github.com/tavaresjc35/All-School-Catraca.git
+cd All-School-Catraca
+```
+
+### 1. Backend
 
 ```bash
 cd backend
@@ -21,17 +31,25 @@ npm run seed          # cria usuário admin + dados de exemplo
 npm run dev            # http://localhost:3333
 ```
 
+Isso sobe a API e dois workers em background (sincronismo de frequência e importação SIGA).
+Por padrão, o backend usa um **mock local do SIGA** (`/mock-siga/...`) — nenhuma credencial
+externa é necessária para rodar o projeto do zero.
+
 Login de teste: `admin` / `admin123`.
 Alunos de teste: matrícula 1001 (cartão `CART1001`), 1002 (cartão `CART1002`) e 1003 (criado só após
 rodar a importação SIGA), todos na "PORTARIA PRINCIPAL".
 
-### Frontend
+### 2. Frontend
+
+Em outro terminal:
 
 ```bash
 cd frontend
 npm install
 npm run dev   # http://localhost:5173 (proxy /api -> :3333)
 ```
+
+Abra **http://localhost:5173** e faça login com `admin` / `admin123`.
 
 ## O que já funciona
 
@@ -112,5 +130,3 @@ npm run dev   # http://localhost:5173 (proxy /api -> :3333)
    `listar_alunos`, `listar_responsaveis`) são suposições razoáveis — ao integrar de
    verdade, confira o contrato real da API do SIGA/ActiveSoft e ajuste
    `sigaImportService.ts` de acordo (o formato real pode usar nomes/campos diferentes).
-5. **Projeto sem git**: ainda não há repositório/versionamento — só os arquivos no
-   disco.
