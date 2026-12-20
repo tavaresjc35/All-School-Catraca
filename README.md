@@ -1,4 +1,4 @@
-# All-School-Catraca (CP7-Clone)
+# All-School-Catraca 
 
 MVP de um sistema de controle de acesso escolar (facial/catraca) inspirado no CP7,
 com cadastros, dashboard, simulador de leitura/autorização, leitor físico de
