@@ -133,4 +133,6 @@ Abra **http://localhost:5173** e faça login com `admin` / `admin123`.
 
 ## Licença
 
-[MIT](LICENSE) — use, modifique e distribua livremente.
+Este projeto está licenciado sob a [Licença MIT](LICENSE) — © 2026 João Carlos Tavares
+Junior. Uso, modificação e distribuição livres, inclusive para fins comerciais, desde
+que o aviso de copyright e a licença sejam mantidos.
